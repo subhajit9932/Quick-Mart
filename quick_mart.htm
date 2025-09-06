@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quick Mart</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .product-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            animation: card-fade-in 0.5s ease-out forwards;
+            opacity: 0;
+        }
+        .product-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 20px -4px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #0d9488; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #0f766e; }
+        
+        /* Animations */
+        .cart-sidebar { transition: transform 0.3s ease-in-out; }
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 24px;
+            border-radius: 9999px;
+            background-color: #1f2937;
+            color: white;
+            font-weight: 500;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            z-index: 100;
+            opacity: 0;
+            animation: fadeInOut 3s ease-in-out forwards;
+        }
+        .toast.long { animation: fadeInOutLong 5s ease-in-out forwards; }
+        .cart-shake { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both; }
+        .product-grid-fade { animation: fade-out-grid 0.3s ease forwards; }
+
+        @keyframes fadeInOut {
+            0%, 100% { opacity: 0; transform: translate(-50%, 10px); }
+            10%, 90% { opacity: 1; transform: translate(-50%, 0); }
+        }
+        @keyframes fadeInOutLong {
+             0%, 100% { opacity: 0; transform: translate(-50%, 10px); }
+            10%, 90% { opacity: 1; transform: translate(-50%, 0); }
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+        @keyframes card-fade-in {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+         @keyframes fade-out-grid {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        /* Style for new modal animations */
+        .modal-content {
+            animation: modal-pop 0.3s ease-out forwards;
+        }
+        @keyframes modal-pop {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+
+    <header class="bg-white shadow-md sticky top-0 z-40">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <div class="flex-shrink-0">
+                    <a href="#" class="flex items-center gap-2">
+                         <svg class="h-8 w-8 text-teal-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c.51 0 .962-.343 1.087-.835l1.838-5.512A1.875 1.875 0 0018.35 6H5.636a1.875 1.875 0 00-1.838 2.585l1.838 5.512zM7.5 14.25h11.218M7.5 14.25a3 3 0 013-3h5.25a3 3 0 013 3M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218" />
+                        </svg>
+                        <span class="text-2xl font-bold text-gray-800">Quick Mart</span>
+                    </a>
+                </div>
+                <div class="hidden md:block flex-1 max-w-xl">
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <svg class="h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
+                        </div>
+                        <input id="search-input" type="text" placeholder="Search for groceries..." class="w-full bg-gray-100 border border-transparent rounded-full py-2.5 pl-10 pr-4 text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent">
+                    </div>
+                </div>
+                <div class="flex items-center">
+                    <div id="auth-container" class="flex items-center gap-2 ml-4">
+                        <div id="auth-links" class="hidden sm:flex items-center gap-2">
+                            <button id="signin-btn-header" class="px-4 py-2 text-sm font-semibold text-gray-700 rounded-full hover:bg-gray-100 transition-colors">Sign In</button>
+                            <button id="signup-btn-header" class="px-4 py-2 text-sm font-semibold text-white bg-teal-600 rounded-full hover:bg-teal-700 transition-colors">Create Account</button>
+                        </div>
+                        <div id="user-info" class="hidden items-center gap-3">
+                            <span id="welcome-message" class="hidden md:block font-semibold text-gray-700"></span>
+                            <button id="signout-btn" class="p-2 text-gray-500 hover:text-red-600 rounded-full hover:bg-gray-100" title="Sign Out">
+                                <svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <button id="cart-button" class="relative p-2 ml-2 rounded-full text-gray-600 hover:bg-gray-100 hover:text-gray-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500">
+                        <svg class="h-7 w-7" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c.51 0 .962-.343 1.087-.835l1.838-5.512A1.875 1.875 0 0018.35 6H5.636a1.875 1.875 0 00-1.838 2.585l1.838 5.512zM12 15a.75.75 0 01-.75-.75V9m1.5 5.25a.75.75 0 00-.75-.75V9" /></svg>
+                        <span id="cart-count" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center hidden">0</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <section class="bg-gradient-to-r from-teal-500 to-cyan-600 rounded-2xl p-8 md:p-12 text-white mb-12 shadow-lg">
+            <h1 class="text-4xl md:text-5xl font-extrabold mb-3">Fresh Groceries, Delivered Fast.</h1>
+            <p class="text-lg md:text-xl max-w-2xl opacity-90">Your one-stop shop for quality produce, pantry staples, and everything in between.</p>
+        </section>
+
+        <div class="mb-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-700 mb-3">Categories</h3>
+                    <div id="category-filters" class="flex flex-wrap gap-2"></div>
+                </div>
+                <div>
+                     <h3 class="text-lg font-semibold text-gray-700 mb-3 text-left md:text-right">Sort By</h3>
+                    <select id="sort-select" class="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-teal-500 focus:border-teal-500 block w-full md:w-auto p-2.5">
+                        <option value="default">Default</option>
+                        <option value="price-asc">Price: Low to High</option>
+                        <option value="price-desc">Price: High to Low</option>
+                        <option value="name-asc">Name: A to Z</option>
+                        <option value="name-desc">Name: Z to A</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <h2 class="text-3xl font-bold text-gray-900 mb-8">All Products</h2>
+        <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-8"></div>
+        <div id="no-results" class="text-center text-gray-500 py-16 hidden">
+            <h3 class="text-2xl font-semibold">No products found</h3>
+            <p class="mt-2">Try adjusting your filters or search terms.</p>
+        </div>
+    </main>
+
+    <div id="cart-sidebar" class="cart-sidebar fixed top-0 right-0 h-full w-full max-w-sm bg-white shadow-2xl z-50 transform translate-x-full">
+        <div class="flex flex-col h-full">
+            <div class="flex items-center justify-between p-6 border-b">
+                <h3 class="text-2xl font-bold text-gray-900">Your Cart</h3>
+                <button id="close-cart-btn" class="p-2 text-gray-500 hover:text-gray-800"><svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg></button>
+            </div>
+            <div id="cart-items" class="flex-grow p-6 overflow-y-auto">
+                 <div id="empty-cart-message" class="text-center text-gray-500 pt-20">
+                    <svg class="h-16 w-16 mx-auto text-gray-300" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c.51 0 .962-.343 1.087-.835l1.838-5.512A1.875 1.875 0 0018.35 6H5.636a1.875 1.875 0 00-1.838 2.585l1.838 5.512zM12 15a.75.75 0 01-.75-.75V9m1.5 5.25a.75.75 0 00-.75-.75V9" /></svg>
+                    <p class="mt-4 text-lg font-semibold">Your cart is empty.</p>
+                    <p class="text-sm">Add some products to get started!</p>
+                </div>
+            </div>
+            <div class="p-6 border-t bg-gray-50">
+                <div class="flex justify-between items-center text-lg font-semibold text-gray-800 mb-4">
+                    <span>Subtotal</span>
+                    <span id="cart-subtotal">₹0.00</span>
+                </div>
+                <button class="w-full bg-teal-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-teal-700 transition-colors duration-300 disabled:bg-gray-400" id="order-btn">Place Order</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="cart-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-40 hidden"></div>
+    <div id="toast-container"></div>
+
+    <div id="modal-container">
+        <div id="signin-modal" class="fixed inset-0 bg-black bg-opacity-60 z-50 hidden items-center justify-center p-4">
+            <div class="modal-content bg-white rounded-2xl shadow-xl w-full max-w-md p-8 relative">
+                <button id="close-signin-modal" class="absolute top-4 right-4 p-1 text-gray-400 hover:text-gray-800 rounded-full hover:bg-gray-100 text-2xl leading-none font-bold">&times;</button>
+                <h2 class="text-3xl font-bold text-gray-900 mb-6 text-center">Welcome Back!</h2>
+                <form id="signin-form" class="space-y-5">
+                    <input class="w-full bg-gray-100 border-2 border-transparent rounded-lg p-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent" type="email" name="email" placeholder="Email Address" required>
+                    <input class="w-full bg-gray-100 border-2 border-transparent rounded-lg p-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent" type="password" name="password" placeholder="Password" required>
+                    <button type="submit" class="w-full bg-teal-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-teal-700 transition-colors duration-300">Sign In</button>
+                </form>
+                <p class="text-center text-sm text-gray-500 mt-6">
+                    Don't have an account? <a href="#" id="switch-to-signup" class="font-semibold text-teal-600 hover:underline">Sign up</a>
+                </p>
+            </div>
+        </div>
+
+        <div id="signup-modal" class="fixed inset-0 bg-black bg-opacity-60 z-50 hidden items-center justify-center p-4">
+            <div class="modal-content bg-white rounded-2xl shadow-xl w-full max-w-md p-8 relative">
+                <button id="close-signup-modal" class="absolute top-4 right-4 p-1 text-gray-400 hover:text-gray-800 rounded-full hover:bg-gray-100 text-2xl leading-none font-bold">&times;</button>
+                <h2 class="text-3xl font-bold text-gray-900 mb-6 text-center">Create Your Account</h2>
+                <form id="signup-form" class="space-y-5">
+                    <input class="w-full bg-gray-100 border-2 border-transparent rounded-lg p-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent" type="text" name="name" placeholder="Full Name" required>
+                    <input class="w-full bg-gray-100 border-2 border-transparent rounded-lg p-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent" type="email" name="email" placeholder="Email Address" required>
+                    <input class="w-full bg-gray-100 border-2 border-transparent rounded-lg p-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent" type="password" name="password" placeholder="Password" required>
+                    <button type="submit" class="w-full bg-teal-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-teal-700 transition-colors duration-300">Create Account</button>
+                </form>
+                <p class="text-center text-sm text-gray-500 mt-6">
+                    Already have an account? <a href="#" id="switch-to-signin" class="font-semibold text-teal-600 hover:underline">Sign in</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- MOCK DATA ---
+            const products = [
+                // Fruits
+                { id: 1, name: 'Fresh Apples (1kg)', price: 150.00, image: 'https://media.istockphoto.com/id/1295590921/photo/a-bunch-of-healthy-apples-stacked-together.webp?a=1&b=1&s=612x612&w=0&k=20&c=4PmJbydxeBtJaS3n5uaPcEspql8Qjlx9PB-3GZBfHvo=', category: 'Fruits' },
+                { id: 2, name: 'Organic Bananas (Doz)', price: 60.00, image: 'https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8YmFuYW5hc3xlbnwwfHwwfHx8MA%3D%3D', category: 'Fruits' },
+                { id: 10, name: 'Fresh Oranges (1kg)', price: 90.00, image: 'https://plus.unsplash.com/premium_photo-1671119151615-7739e1dcc738?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MzV8fG9yYW5nZXN8ZW58MHx8MHx8fDA%3D', category: 'Fruits' },
+                { id: 11, name: 'Pomegranate (1pc)', price: 80.00, image: 'https://images.unsplash.com/photo-1571347586843-69826a524206?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NXx8cG9tZWdyYW5hdGV8ZW58MHx8MHx8fDA%3D', category: 'Fruits' },
+                { id: 23, name: 'Fresh Mangoes (1kg)', price: 180.00, image: 'https://media.istockphoto.com/id/667439312/photo/mangoes-in-basket-fresh-mango.webp?a=1&b=1&s=612x612&w=0&k=20&c=hOeQ40bhwRACI1iotgT21rW3-p9Aw7lUBUILxKVd-Ac=', category: 'Fruits' },
+                { id: 24, name: 'Green Grapes (500g)', price: 90.00, image: 'https://media.istockphoto.com/id/95843102/photo/grapes-cluster.webp?a=1&b=1&s=612x612&w=0&k=20&c=HqVLD1fkbVfxWw81hhTQQifNsRkXblfObMzX4aBHumI=', category: 'Fruits' },
+                { id: 39, name: 'Watermelon (Small)', price: 100.00, image: 'https://media.istockphoto.com/id/2196891208/photo/slices-of-fresh-watermelon-on-banana-leaf-close-up.webp?a=1&b=1&s=612x612&w=0&k=20&c=-qsk1M2RR79QHBZRqqDyIubADZIRBTD--HR3FxINE24=', category: 'Fruits' },
+                { id: 40, name: 'Pineapple (1pc)', price: 75.00, image: 'https://images.unsplash.com/photo-1550258987-190a2d41a8ba?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8cGluZWFwcGxlfGVufDB8fDB8fHww', category: 'Fruits' },
+                
+                // Vegetables
+                { id: 7, name: 'Fresh Tomatoes (1kg)', price: 40.00, image: 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTl8fHRvbWF0b2VzfGVufDB8fDB8fHww', category: 'Vegetables' },
+                { id: 8, name: 'Crisp Lettuce (1pc)', price: 55.00, image: 'https://images.unsplash.com/photo-1515356956468-873dd257f911?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8bGV0dHVjZXxlbnwwfHwwfHx8MA%3D%3D', category: 'Vegetables' },
+                { id: 12, name: 'Onions (1kg)', price: 35.00, image: 'https://images.unsplash.com/photo-1467019972079-a273e1bc9173?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8N3x8b25pb25zfGVufDB8fDB8fHww', category: 'Vegetables' },
+                { id: 13, name: 'Potatoes (1kg)', price: 30.00, image: 'https://images.unsplash.com/photo-1683543124235-400a2b31cc73?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTF8fHBvdGF0b2VzfGVufDB8fDB8fHww', category: 'Vegetables' },
+                { id: 25, name: 'Carrots (500g)', price: 25.00, image: 'https://images.unsplash.com/photo-1590868309235-ea34bed7bd7f?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Nnx8Y2Fycm90c3xlbnwwfHwwfHx8MA%3D%3D', category: 'Vegetables' },
+                { id: 26, name: 'Broccoli (1pc)', price: 60.00, image: 'https://images.unsplash.com/photo-1518164147695-36c13dd568f5?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NHx8YnJvY29sbGl8ZW58MHx8MHx8fDA%3D', category: 'Vegetables' },
+                { id: 37, name: 'Fresh Spinach (Bunch)', price: 20.00, image: 'https://media.istockphoto.com/id/1255425200/photo/woman-cutting-leafy-vegetable-with-pruning-shears.webp?a=1&b=1&s=612x612&w=0&k=20&c=nGIVlZZEmSnrTvAvrYVM4MA7r_UU70exARjDEkOhcZk=', category: 'Vegetables' },
+                { id: 38, name: 'Cauliflower (1pc)', price: 45.00, image: 'https://images.unsplash.com/photo-1584615467033-75627d04dffe?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTF8fGNhdWxpZmxvd2VyfGVufDB8fDB8fHww', category: 'Vegetables' },
+                { id: 50, name: 'Ginger (100g)', price: 15.00, image: 'https://media.istockphoto.com/id/647402644/photo/ginger-root-and-ginger-powder-in-the-bowl.webp?a=1&b=1&s=612x612&w=0&k=20&c=E4tpkRaMoT35IOCKgck8jyVhtlQ9unUtq28mZno2nD4=', category: 'Vegetables' },
+
+                // Dairy
+                { id: 3, name: 'Whole Milk (1L)', price: 65.00, image: 'https://images.unsplash.com/photo-1600788907416-456578634209?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTZ8fG1pbGt8ZW58MHx8MHx8fDA%3D', category: 'Dairy' },
+                { id: 5, name: 'Free-Range Eggs (12)', price: 120.00, image: 'https://images.unsplash.com/photo-1585507252242-11fe632c26e8?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MjF8fGVnZ3N8ZW58MHx8MHx8fDA%3D', category: 'Dairy' },
+                { id: 6, name: 'Cheddar Cheese (200g)', price: 250.00, image: 'https://images.unsplash.com/photo-1683314573422-649a3c6ad784?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8Y2hlZXNlfGVufDB8fDB8fHww', category: 'Dairy' },
+                { id: 14, name: 'Plain Yogurt (400g)', price: 70.00, image: 'https://images.unsplash.com/photo-1571212515416-fef01fc43637?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8eW9ndXJ0fGVufDB8fDB8fHww', category: 'Dairy' },
+                { id: 27, name: 'Salted Butter (100g)', price: 55.00, image: 'https://plus.unsplash.com/premium_photo-1700887028603-53b13f06233c?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8c2FsdGVkJTIwYnV0dGVyfGVufDB8fDB8fHww', category: 'Dairy' },
+                { id: 28, name: 'Fresh Paneer (200g)', price: 90.00, image: 'https://media.istockphoto.com/id/1183707972/photo/paneer-cottage-cheese-close-up.webp?a=1&b=1&s=612x612&w=0&k=20&c=JS5DQNi9_Fi0gYCM_gLa6afnxJGnghbvK-wC28Ql3iM=', category: 'Dairy' },
+                { id: 41, name: 'Mozzarella Cheese (200g)', price: 180.00, image: 'https://media.istockphoto.com/id/181146375/photo/buffalo-mozzarella.webp?a=1&b=1&s=612x612&w=0&k=20&c=cl4F8zd78xt5qdvoSb1EAR5UfjpNv8sWhWh1-CKVN2c=', category: 'Dairy' },
+
+                // Bakery
+                { id: 4, name: 'Brown Bread', price: 45.00, image: 'https://images.unsplash.com/photo-1611824431626-300e118a94fa?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8YnJvd24lMjBicmVhZHxlbnwwfHwwfHx8MA%3D%3D', category: 'Bakery' },
+                { id: 9, name: 'Sourdough Loaf', price: 180.00, image: 'https://images.unsplash.com/photo-1620921586333-b7566c34550a?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NHx8c291cmRvdWdofGVufDB8fDB8fHww', category: 'Bakery' },
+                { id: 15, name: 'Chocolate Croissant', price: 95.00, image: 'https://images.unsplash.com/photo-1718897266472-5b7229ebdd3d?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MjB8fGNob2NvbGF0ZSUyMGNyb2lzYW50fGVufDB8fDB8fHww', category: 'Bakery' },
+                { id: 29, name: 'Classic Baguette', price: 120.00, image:'https://images.unsplash.com/photo-1604231252785-6ca090aea36f?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTl8fENsYXNzaWMlMjBCYWd1ZXR0ZXxlbnwwfHwwfHx8MA%3D%3D', category: 'Bakery' },
+                { id: 42, name: 'White Sandwich Bread', price: 40.00, image: 'https://images.unsplash.com/photo-1691862331504-827800118165?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MjB8fFdoaXRlJTIwU2FuZHdpY2glMjBCcmVhZHxlbnwwfHwwfHx8MA%3D%3D', category: 'Bakery' },
+                
+                // Pantry Staples
+                { id: 16, name: 'Basmati Rice (1kg)', price: 140.00, image: 'https://images.unsplash.com/photo-1592997572594-34be01bc36c7?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTZ8fHJpY2V8ZW58MHx8MHx8fDA%3D', category: 'Pantry' },
+                { id: 17, name: 'Olive Oil (500ml)', price: 450.00, image: 'https://images.unsplash.com/photo-1707827914998-0d56ee13c161?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTE0fHxvbGl2ZSUyMG9pbHxlbnwwfHwwfHx8MA%3D%3D', category: 'Pantry' },
+                { id: 18, name: 'Whole Wheat Atta (5kg)', price: 280.00, image: 'https://images.unsplash.com/photo-1659260967434-ff7965b4e3ca?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MzN8fHdoZWF0ZSUyMGF0dGF8ZW58MHx8MHx8fDA%3D', category: 'Pantry' },
+                { id: 30, name: 'Penne Pasta (500g)', price: 110.00, image: 'https://images.unsplash.com/photo-1673081849580-2d36a09c8a6f?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTF8fFBlbm5lJTIwUGFzdGF8ZW58MHx8MHx8fDA%3D', category: 'Pantry' },
+                { id: 31, name: 'Lentils (Toor Dal) (1kg)', price: 160.00, image: 'https://media.istockphoto.com/id/1217607996/photo/split-white-urad-dal-vigna-mungo-beans-in-a-silver-bowl-on-wooden-old-table-rustic-style.webp?a=1&b=1&s=612x612&w=0&k=20&c=5R6T6bGDsKnzLkocdo4_YnMvXHXLnebfwallF8Dp9-s=', category: 'Pantry' },
+                { id: 43, name: 'Chickpeas (Kabuli Chana) (1kg)', price: 150.00, image: 'https://media.istockphoto.com/id/1321944988/photo/close-up-of-organic-small-chhole-chana-or-kabuli-chana-or-whole-white-bengal-gram-dal-spilled.webp?a=1&b=1&s=612x612&w=0&k=20&c=oyJj6j_uc_q6KJlaZacDpzrXCjfBD5Wpo0zmJ5z8yjY=', category: 'Pantry' },
+                { id: 44, name: 'Refined Sugar (1kg)', price: 50.00, image: 'https://media.istockphoto.com/id/92408982/photo/spoon-dumping-sugar-into-a-pile.webp?a=1&b=1&s=612x612&w=0&k=20&c=iY2eWY2a3RsKjpV23-IK_7MhE8SOF4HUr2MsCtxsM-E=', category: 'Pantry' },
+                { id: 51, name: 'Iodized Salt (1kg)', price: 25.00, image: 'https://images.unsplash.com/photo-1590346313583-492cdf7c5f6b?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MjF8fElvZGl6ZWQlMjBTYWx0fGVufDB8fDB8fHww', category: 'Pantry' },
+                
+                // Snacks
+                { id: 19, name: 'Potato Chips', price: 30.00, image: 'https://images.unsplash.com/photo-1613919113640-25732ec5e61f?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NHx8cG90YXRvJTIwY2hpcHN8ZW58MHx8MHx8fDA%3D', category: 'Snacks' },
+                { id: 20, name: 'Dark Chocolate Bar', price: 180.00, image: 'https://images.unsplash.com/photo-1557242071-6d7e84b73e61?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8OHx8ZGFyayUyMGNob2NvbGF0ZSUyMGJhcnxlbnwwfHwwfHx8MA%3D%3D', category: 'Snacks' },
+                { id: 32, name: 'Almonds (200g)', price: 250.00, image: 'https://media.istockphoto.com/id/1277000254/photo/top-view-of-almonds-on-dark-stone-table-with-wood-spoon-or-scoop-almond-in-wooden-bowl-nuts.webp?a=1&b=1&s=612x612&w=0&k=20&c=CnGyousXFcgCSCqLIQ08oYKhFxfNo-2KxKx8VK8LZd0=', category: 'Snacks' },
+                { id: 45, name: 'Cashews (200g)', price: 300.00, image: 'https://images.unsplash.com/photo-1723466998040-78d7e2ef6d72?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTZ8fENhc2hld3xlbnwwfHwwfHx8MA%3D%3D', category: 'Snacks' },
+                { id: 46, name: 'Chocolate Cream Biscuits', price: 35.00, image: 'https://images.unsplash.com/photo-1545396113-20ce94ab6433?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTl8fENob2NvbGF0ZSUyMENyZWFtJTIwQmlzY3VpdHN8ZW58MHx8MHx8fDA%3D', category: 'Snacks' },
+
+                // Beverages
+                { id: 21, name: 'Green Tea (25 bags)', price: 220.00, image: 'https://images.unsplash.com/photo-1627435601361-ec25f5b1d0e5?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NXx8Z3JlZW4lMjB0ZWF8ZW58MHx8MHx8fDA%3D', category: 'Beverages' },
+                { id: 22, name: 'Instant Coffee (100g)', price: 350.00, image: 'https://images.unsplash.com/photo-1610632380989-680fe40816c6?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MjJ8fGNvZmZlZXxlbnwwfHwwfHx8MA%3D%3D', category: 'Beverages' },
+                { id: 33, name: 'Orange Juice (1L)', price: 130.00, image: 'https://media.istockphoto.com/id/825882916/photo/fresh-glass-of-orange-juice-on-rustic-table-top.webp?a=1&b=1&s=612x612&w=0&k=20&c=yPlux8DMIR-BaGicg75iESLCRr_iBOPOvc_PWYW6pw4=', category: 'Beverages' },
+                { id: 47, name: 'Tender Coconut Water (1pc)', price: 50.00, image: 'https://plus.unsplash.com/premium_photo-1753485340269-f3b263730649?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Nnx8VGVuZGVyJTIwQ29jb251dCUyMFdhdGVyfGVufDB8fDB8fHww', category: 'Beverages' },
+                
+                // Cleaning
+                { id: 34, name: 'Dishwash Liquid (500ml)', price: 105.00, image:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRcgCtKUqdShrGHM0V5PysthTceo4GS5FLBPg&s', category: 'Cleaning' },
+                { id: 48, name: 'Laundry Detergent Powder (1kg)', price: 220.00, image: 'https://media.istockphoto.com/id/517747006/photo/detergent-for-laundry-washer.webp?a=1&b=1&s=612x612&w=0&k=20&c=l-XM927Oj27i8Fx7pGvuelc9-_rt8Kh-f5Gj9T2r3Bw=', category: 'Cleaning' },
+                
+                // Personal Care
+                { id: 35, name: 'Herbal Toothpaste (150g)', price: 85.00, image: 'https://images.unsplash.com/photo-1706520636713-15d793a37602?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8OHx8SGVyYmFsJTIwVG9vdGhwYXN0ZXxlbnwwfHwwfHx8MA%3D%3D', category: 'Personal Care' },
+                { id: 36, name: 'Sandalwood Soap Bar', price: 40.00, image: 'https://images.unsplash.com/photo-1730378616989-499041edc37a?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8U2FuZGFsd29vZCUyMFNvYXAlMjBCYXJ8ZW58MHx8MHx8fDA%3D', category: 'Personal Care' },
+                { id: 49, name: 'Anti-Dandruff Shampoo (180ml)', price: 190.00, image: 'https://images.unsplash.com/photo-1610545105526-626d3ff4153d?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTZ8fEFudGklMjBEYW5kcnVmZiUyMFNoYW1wb298ZW58MHx8MHx8fDA%3D', category: 'Personal Care' }
+            ];
+
+            // --- STATE VARIABLES ---
+            let cart = [];
+            let currentFilter = 'All';
+            let currentSort = 'default';
+            let currentUser = null;
+
+            // --- DOM ELEMENT SELECTION ---
+            // Product & Cart Elements
+            const productGrid = document.getElementById('product-grid');
+            const searchInput = document.getElementById('search-input');
+            const cartButton = document.getElementById('cart-button');
+            const cartSidebar = document.getElementById('cart-sidebar');
+            const cartOverlay = document.getElementById('cart-overlay');
+            const closeCartBtn = document.getElementById('close-cart-btn');
+            const cartItemsContainer = document.getElementById('cart-items');
+            const emptyCartMessage = document.getElementById('empty-cart-message');
+            const cartCountEl = document.getElementById('cart-count');
+            const cartSubtotalEl = document.getElementById('cart-subtotal');
+            const orderBtn = document.getElementById('order-btn');
+            const noResultsEl = document.getElementById('no-results');
+            const categoryFilters = document.getElementById('category-filters');
+            const sortSelect = document.getElementById('sort-select');
+            const toastContainer = document.getElementById('toast-container');
+            
+            // Authentication Elements
+            const authLinks = document.getElementById('auth-links');
+            const userInfo = document.getElementById('user-info');
+            const welcomeMessage = document.getElementById('welcome-message');
+            const signInBtnHeader = document.getElementById('signin-btn-header');
+            const signUpBtnHeader = document.getElementById('signup-btn-header');
+            const signOutBtn = document.getElementById('signout-btn');
+            const signInModal = document.getElementById('signin-modal');
+            const signUpModal = document.getElementById('signup-modal');
+            const closeSignInModalBtn = document.getElementById('close-signin-modal');
+            const closeSignUpModalBtn = document.getElementById('close-signup-modal');
+            const signInForm = document.getElementById('signin-form');
+            const signUpForm = document.getElementById('signup-form');
+            const switchToSignUp = document.getElementById('switch-to-signup');
+            const switchToSignIn = document.getElementById('switch-to-signin');
+
+            // --- FUNCTIONS ---
+            
+            // Product Display
+            const displayProducts = () => {
+                productGrid.classList.add('product-grid-fade');
+                setTimeout(() => {
+                    let productsToRender = [...products];
+                    const searchTerm = searchInput.value.toLowerCase();
+
+                    if (searchTerm) productsToRender = productsToRender.filter(p => p.name.toLowerCase().includes(searchTerm));
+                    if (currentFilter !== 'All') productsToRender = productsToRender.filter(p => p.category === currentFilter);
+
+                    switch (currentSort) {
+                        case 'price-asc': productsToRender.sort((a, b) => a.price - b.price); break;
+                        case 'price-desc': productsToRender.sort((a, b) => b.price - a.price); break;
+                        case 'name-asc': productsToRender.sort((a, b) => a.name.localeCompare(b.name)); break;
+                        case 'name-desc': productsToRender.sort((a, b) => b.name.localeCompare(a.name)); break;
+                    }
+                    
+                    renderProductCards(productsToRender);
+                    productGrid.classList.remove('product-grid-fade');
+                }, 300);
+            };
+
+            const renderProductCards = (productsToRender) => {
+                productGrid.innerHTML = '';
+                noResultsEl.classList.toggle('hidden', productsToRender.length > 0);
+
+                productsToRender.forEach((product, index) => {
+                    const isInCart = cart.some(item => item.id === product.id);
+                    const productCard = document.createElement('div');
+                    productCard.className = 'product-card bg-white rounded-lg shadow-sm overflow-hidden flex flex-col';
+                    productCard.style.animationDelay = `${index * 50}ms`;
+                    
+                    productCard.innerHTML = `
+                        <div class="relative">
+                            <img src="${product.image}" alt="${product.name}" class="w-full h-48 object-cover">
+                            ${isInCart ? `
+                            <div class="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center">
+                                <span class="text-white text-lg font-bold flex items-center gap-2">
+                                  <svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                  In Cart
+                                </span>
+                            </div>` : ''}
+                        </div>
+                        <div class="p-4 flex flex-col flex-grow">
+                            <h3 class="text-lg font-semibold text-gray-800 flex-grow">${product.name}</h3>
+                            <p class="text-xl font-bold text-teal-600 mt-2">₹${product.price.toFixed(2)}</p>
+                            <button data-id="${product.id}" class="add-to-cart-btn w-full mt-4 bg-teal-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-teal-600 transition-colors duration-300 disabled:bg-gray-400 disabled:cursor-not-allowed" ${isInCart ? 'disabled' : ''}>
+                                ${isInCart ? 'Added' : 'Add to Cart'}
+                            </button>
+                        </div>
+                    `;
+                    productGrid.appendChild(productCard);
+                });
+            };
+            
+            // Cart Management
+            const renderCart = () => {
+                cartItemsContainer.innerHTML = '';
+                orderBtn.disabled = cart.length === 0;
+                
+                if (cart.length > 0) {
+                     emptyCartMessage.classList.add('hidden');
+                     cart.forEach(item => {
+                        const cartItem = document.createElement('div');
+                        cartItem.className = 'flex items-start gap-4 py-4 border-b last:border-b-0';
+                        cartItem.innerHTML = `
+                            <img src="${item.image}" alt="${item.name}" class="w-16 h-16 object-cover rounded-md flex-shrink-0">
+                            <div class="flex-grow">
+                                <h4 class="font-semibold text-gray-800">${item.name}</h4>
+                                <p class="text-gray-500 text-sm">${item.quantity} x ₹${item.price.toFixed(2)}</p>
+                                <div class="flex items-center gap-3 mt-2">
+                                    <button class="quantity-change-btn text-lg font-bold p-1 leading-none" data-id="${item.id}" data-change="-1">-</button>
+                                    <span class="font-bold text-md">${item.quantity}</span>
+                                    <button class="quantity-change-btn text-lg font-bold p-1 leading-none" data-id="${item.id}" data-change="1">+</button>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                 <p class="font-bold text-gray-800">₹${(item.price * item.quantity).toFixed(2)}</p>
+                                 <button class="remove-from-cart-btn text-gray-400 hover:text-red-600 text-sm mt-2" data-id="${item.id}">Remove</button>
+                            </div>
+                        `;
+                        cartItemsContainer.appendChild(cartItem);
+                    });
+                } else {
+                    cartItemsContainer.appendChild(emptyCartMessage);
+                    emptyCartMessage.classList.remove('hidden');
+                }
+
+                updateCartSummary();
+                saveCart();
+            };
+
+            const updateCartSummary = () => {
+                const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+                const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+                
+                cartCountEl.textContent = totalItems;
+                cartCountEl.classList.toggle('hidden', totalItems === 0);
+                cartSubtotalEl.textContent = `₹${subtotal.toFixed(2)}`;
+            };
+            
+            const addToCart = (productId) => {
+                const product = products.find(p => p.id === productId);
+                const cartItem = cart.find(item => item.id === productId);
+
+                if (cartItem) cartItem.quantity++;
+                else cart.push({ ...product, quantity: 1 });
+                
+                showToast(`${product.name} added to cart!`);
+                cartButton.classList.add('cart-shake');
+                setTimeout(() => cartButton.classList.remove('cart-shake'), 500);
+                
+                renderCart();
+                displayProducts();
+            };
+            
+            const changeQuantity = (productId, change) => {
+                const cartItem = cart.find(item => item.id === productId);
+                if (!cartItem) return;
+                
+                cartItem.quantity += change;
+                if (cartItem.quantity <= 0) {
+                    const product = products.find(p => p.id === productId);
+                    showToast(`${product.name} removed from cart.`);
+                    cart = cart.filter(item => item.id !== productId)
+                };
+                
+                renderCart();
+                displayProducts();
+            };
+
+            // UI & Filters
+            const renderCategoryFilters = () => {
+                const categories = ['All', ...new Set(products.map(p => p.category))];
+                categoryFilters.innerHTML = '';
+                categories.forEach(category => {
+                    const button = document.createElement('button');
+                    button.dataset.category = category;
+                    button.textContent = category;
+                    button.className = `category-btn px-4 py-2 text-sm font-semibold rounded-full transition-colors duration-200 ${
+                        currentFilter === category ? 'bg-teal-600 text-white shadow' : 'bg-white text-gray-700 hover:bg-gray-200'
+                    }`;
+                    categoryFilters.appendChild(button);
+                });
+            };
+
+            const showToast = (message, duration = 3000) => {
+                const toast = document.createElement('div');
+                toast.className = 'toast';
+                if (duration > 3000) toast.classList.add('long');
+                toast.textContent = message;
+                toastContainer.appendChild(toast);
+                setTimeout(() => toast.remove(), duration);
+            };
+
+            const openCart = () => {
+                cartSidebar.classList.remove('translate-x-full');
+                cartOverlay.classList.remove('hidden');
+            };
+            
+            const closeCart = () => {
+                cartSidebar.classList.add('translate-x-full');
+                cartOverlay.classList.add('hidden');
+            };
+            
+            // Local Storage
+            const saveCart = () => {
+                const cartKey = currentUser ? `quickMartCart_${currentUser.email}` : 'quickMartCart_guest';
+                localStorage.setItem(cartKey, JSON.stringify(cart));
+            }
+            const loadCart = () => {
+                const cartKey = currentUser ? `quickMartCart_${currentUser.email}` : 'quickMartCart_guest';
+                const savedCart = localStorage.getItem(cartKey);
+                if (savedCart) cart = JSON.parse(savedCart);
+                else cart = [];
+            };
+
+            // --- AUTHENTICATION FUNCTIONS ---
+            const openModal = (modal) => {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            };
+
+            const closeModal = (modal) => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+
+            const updateAuthUI = () => {
+                if (currentUser) {
+                    authLinks.classList.add('hidden');
+                    userInfo.classList.remove('hidden');
+                    userInfo.classList.add('flex');
+                    welcomeMessage.textContent = `Hi, ${currentUser.name.split(' ')[0]}`;
+                } else {
+                    authLinks.classList.remove('hidden');
+                    userInfo.classList.add('hidden');
+                    userInfo.classList.remove('flex');
+                    welcomeMessage.textContent = '';
+                }
+            };
+            
+            const handleSignUp = (e) => {
+                e.preventDefault();
+                const formData = new FormData(signUpForm);
+                const name = formData.get('name');
+                const email = formData.get('email');
+                const password = formData.get('password');
+
+                let users = JSON.parse(localStorage.getItem('quickMartUsers')) || [];
+
+                if (users.some(user => user.email === email)) {
+                    showToast('An account with this email already exists.', 4000);
+                    return;
+                }
+                
+                const newUser = { name, email, password };
+                users.push(newUser);
+                localStorage.setItem('quickMartUsers', JSON.stringify(users));
+                
+                signUpForm.reset();
+                closeModal(signUpModal);
+                showToast('Account created successfully! Please sign in.', 4000);
+                openModal(signInModal);
+            };
+
+            const handleSignIn = (e) => {
+                e.preventDefault();
+                const formData = new FormData(signInForm);
+                const email = formData.get('email');
+                const password = formData.get('password');
+
+                let users = JSON.parse(localStorage.getItem('quickMartUsers')) || [];
+                const foundUser = users.find(user => user.email === email && user.password === password);
+
+                if (foundUser) {
+                    currentUser = foundUser;
+                    localStorage.setItem('quickMartSession', JSON.stringify(currentUser));
+                    signInForm.reset();
+                    closeModal(signInModal);
+                    showToast(`Welcome back, ${currentUser.name.split(' ')[0]}!`, 4000);
+                    loadCart(); // Load user-specific cart
+                    updateAuthUI();
+                    renderCart();
+                    displayProducts();
+                } else {
+                    showToast('Invalid email or password.', 4000);
+                }
+            };
+
+            const handleSignOut = () => {
+                saveCart(); // Save cart before logging out
+                currentUser = null;
+                localStorage.removeItem('quickMartSession');
+                showToast('You have been signed out.');
+                loadCart(); // Load guest cart
+                updateAuthUI();
+                renderCart();
+                displayProducts();
+            };
+
+            const checkSession = () => {
+                const sessionUser = localStorage.getItem('quickMartSession');
+                if (sessionUser) {
+                    currentUser = JSON.parse(sessionUser);
+                }
+                updateAuthUI();
+            };
+
+
+            // --- EVENT LISTENERS ---
+            // Product & Cart Listeners
+            productGrid.addEventListener('click', e => {
+                if (e.target.classList.contains('add-to-cart-btn')) {
+                    const productId = parseInt(e.target.dataset.id);
+                    addToCart(productId);
+                }
+            });
+
+            cartItemsContainer.addEventListener('click', e => {
+                const target = e.target.closest('button');
+                if (!target) return;
+                
+                const productId = parseInt(target.dataset.id);
+
+                if (target.classList.contains('quantity-change-btn')) {
+                    const change = parseInt(target.dataset.change);
+                    changeQuantity(productId, change);
+                }
+                
+                if (target.classList.contains('remove-from-cart-btn')) {
+                    const product = products.find(p => p.id === productId);
+                    showToast(`${product.name} removed from cart.`);
+                    cart = cart.filter(item => item.id !== productId);
+                    renderCart();
+                    displayProducts();
+                }
+            });
+
+            searchInput.addEventListener('input', displayProducts);
+
+            categoryFilters.addEventListener('click', e => {
+                if (e.target.classList.contains('category-btn')) {
+                    currentFilter = e.target.dataset.category;
+                    renderCategoryFilters();
+                    displayProducts();
+                }
+            });
+            
+            sortSelect.addEventListener('change', e => {
+                currentSort = e.target.value;
+                displayProducts();
+            });
+            
+            orderBtn.addEventListener('click', () => {
+                if (cart.length > 0) {
+                    showToast('Order placed successfully! Thank you.', 5000);
+                    cart = [];
+                    closeCart();
+                    renderCart();
+                    displayProducts();
+                }
+            });
+
+            cartButton.addEventListener('click', openCart);
+            closeCartBtn.addEventListener('click', closeCart);
+            cartOverlay.addEventListener('click', closeCart);
+
+            // Authentication Listeners
+            signInBtnHeader.addEventListener('click', () => openModal(signInModal));
+            signUpBtnHeader.addEventListener('click', () => openModal(signUpModal));
+
+            closeSignInModalBtn.addEventListener('click', () => closeModal(signInModal));
+            signInModal.addEventListener('click', (e) => { if (e.target === signInModal) closeModal(signInModal) });
+            
+            closeSignUpModalBtn.addEventListener('click', () => closeModal(signUpModal));
+            signUpModal.addEventListener('click', (e) => { if (e.target === signUpModal) closeModal(signUpModal) });
+
+            switchToSignUp.addEventListener('click', (e) => {
+                e.preventDefault();
+                closeModal(signInModal);
+                openModal(signUpModal);
+            });
+
+            switchToSignIn.addEventListener('click', (e) => {
+                e.preventDefault();
+                closeModal(signUpModal);
+                openModal(signInModal);
+            });
+
+            signUpForm.addEventListener('submit', handleSignUp);
+            signInForm.addEventListener('submit', handleSignIn);
+            signOutBtn.addEventListener('click', handleSignOut);
+
+
+            // --- INITIALIZATION ---
+            checkSession();
+            loadCart();
+            renderCategoryFilters();
+            displayProducts();
+            renderCart();
+        });
+    </script>
+
+</body>
+</html>
